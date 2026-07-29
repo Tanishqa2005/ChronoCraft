@@ -46,4 +46,20 @@ async function serveStatic(res, pathname) {
   catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); }
 }
 
-http.createServer(async (req, res) => { const pathname = new URL(req.url, `http://${req.headers.host}`).pathname; try { if (pathname.startsWith('/api/')) await api(req, res, pathname); else await serveStatic(res, pathname); } catch (error) { console.error(error); sendJson(res, 500, { error: 'Something went wrong. Please try again.' }); } }).listen(PORT, () => console.log(`ChronoCraft running at http://localhost:${PORT}`));
+async function handler(req, res) {
+  const pathname = new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname;
+  try {
+    if (pathname.startsWith('/api/')) await api(req, res, pathname);
+    else await serveStatic(res, pathname);
+  } catch (error) {
+    console.error(error);
+    sendJson(res, 500, { error: 'Something went wrong. Please try again.' });
+  }
+}
+
+// Run a normal HTTP server locally, but export the same handler for Vercel.
+if (require.main === module) {
+  http.createServer(handler).listen(PORT, () => console.log(`ChronoCraft running at http://localhost:${PORT}`));
+}
+
+module.exports = handler;
